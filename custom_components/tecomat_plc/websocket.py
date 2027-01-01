@@ -160,12 +160,20 @@ async def ws_info(hass, coord, msg) -> dict[str, Any]:
     }
 
 
+def _group_device(devs: dr.DeviceRegistry, entry_id: str, group: int) -> dr.DeviceEntry | None:
+    """Zařízení skupiny PLC (async_get_device přestane v HA 2027.8 fungovat, starší HA náhradu nemá)."""
+    identifier = (DOMAIN, f"{entry_id}_g{group}")
+    if hasattr(devs, "async_get_device_by_identifier"):
+        return devs.async_get_device_by_identifier(identifier, entry_id)
+    return devs.async_get_device(identifiers={identifier})
+
+
 def _groups(hass: HomeAssistant, coord) -> list[dict[str, Any]]:
     """Skupiny PLC s podlažím z HA (oblast zařízení, jinak oblast podle názvu) pro řazení v panelu."""
     devs, areas, floors = dr.async_get(hass), ar.async_get(hass), fr.async_get(hass)
     out = []
     for g in coord.desc.groups:
-        dev = devs.async_get_device(identifiers={(DOMAIN, f"{coord.config_entry.entry_id}_g{g.id}")})
+        dev = _group_device(devs, coord.config_entry.entry_id, g.id)
         area = areas.async_get_area(dev.area_id) if dev and dev.area_id else None
         if area is None and g.area:
             area = areas.async_get_area_by_name(g.area)

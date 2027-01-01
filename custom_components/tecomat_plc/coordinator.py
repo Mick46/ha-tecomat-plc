@@ -6,6 +6,7 @@ import asyncio
 import logging
 import time
 from datetime import timedelta
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -311,15 +312,16 @@ class TecomatCoordinator(DataUpdateCoordinator[dict[int, int]]):
         await self.client.close()
 
     # --------------------------------------------------------------- zařízení
-    def device_info(self, group: int) -> DeviceInfo:
+    def device_fields(self, group: int) -> dict[str, Any]:
+        """Údaje zařízení jako dict (DeviceInfo je od HA 2026.11 dataclass, ne dict)."""
         entry_id = self.config_entry.entry_id
         g = self.desc.group(group)
-        info = DeviceInfo(
-            identifiers={(DOMAIN, f"{entry_id}_g{group}")},
-            name=g.name,
-            manufacturer="Teco a.s.",
-            configuration_url=f"homeassistant://{PANEL_URL}",
-        )
+        info: dict[str, Any] = {
+            "identifiers": {(DOMAIN, f"{entry_id}_g{group}")},
+            "name": g.name,
+            "manufacturer": "Teco a.s.",
+            "configuration_url": f"homeassistant://{PANEL_URL}",
+        }
         if g.area:
             info["suggested_area"] = g.area
         if group == 0:
@@ -333,6 +335,9 @@ class TecomatCoordinator(DataUpdateCoordinator[dict[int, int]]):
             else:
                 info["via_device"] = (DOMAIN, f"{entry_id}_g0")
         return info
+
+    def device_info(self, group: int) -> DeviceInfo:
+        return DeviceInfo(**self.device_fields(group))
 
     # ----------------------------------------------------------- konfigurace
     @property

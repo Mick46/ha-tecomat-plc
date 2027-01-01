@@ -134,7 +134,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TecomatConfigEntry) -> b
     entry.runtime_data = coordinator
 
     # hlavní zařízení (PLC) musí existovat dřív, než na něj odkážou zařízení CIB
-    root = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **coordinator.device_info(0))
+    root = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, **coordinator.device_fields(0))
     coordinator.root_device_id = root.id
 
     # název podle skutečného PLC (např. po přechodu CP-1000 -> CP-2000)
